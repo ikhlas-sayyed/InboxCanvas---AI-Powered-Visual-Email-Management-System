@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  googleId      String?  @unique
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  tokens        Token[]
+  emails        Email[]
+  categories    Category[]
+}
+
+model Token {
+  id            String   @id @default(cuid())
+  userId        String
+  provider      String
+  accessToken   String
+  refreshToken  String?
+  expiryDate    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  urgency     String   // high | medium | low | none
+  icon        String
+  positionX   Int      @default(0)
+  positionY   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subcats     SubCategory[]
+  emails      Email[]
+}
+
+model SubCategory {
+  id          String   @id @default(cuid())
+  categoryId  String
+  name        String
+  description String?
+
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  emails      Email[]
+}
+
+model Email {
+  id            String   @id @default(cuid())
+  userId        String
+  gmailId       String   @unique
+  threadId      String?
+  senderName    String
+  senderEmail   String
+  subject       String
+  preview       String?
+  body          String?
+  timestamp     DateTime
+  unread        Boolean  @default(true)
+  priority      String   // high | medium | low | none
+  categoryId    String?
+  subCategoryId String?
+
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category?  @relation(fields: [categoryId], references: [id])
+  subCategory   SubCategory? @relation(fields: [subCategoryId], references: [id])
+  summary       EmailSummary?
+}
+
+model EmailSummary {
+  id            String   @id @default(cuid())
+  emailId       String   @unique
+  summaryLine   String
+  keyPoints     Json
+  actionRequired Boolean
+  urgency       String
+  deadline      String?
+  sentiment     String
+
+  email         Email    @relation(fields: [emailId], references: [id], onDelete: Cascade)
+}
+
+
